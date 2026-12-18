@@ -276,4 +276,25 @@ export const MIGRATIONS: string[][] = [
       checked_at INTEGER NOT NULL DEFAULT 0
     )`,
   ],
+  // v7：主题（Liquid 模板）。模板 / 配置等文本文件存数据库；assets/ 下的静态文件存上传存储（themes/<id>/assets/...）
+  [
+    `CREATE TABLE IF NOT EXISTS themes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      version TEXT NOT NULL DEFAULT '',
+      author TEXT NOT NULL DEFAULT '',
+      settings TEXT NOT NULL DEFAULT '{}',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS theme_files (
+      theme_id INTEGER NOT NULL,
+      path TEXT NOT NULL,
+      content TEXT,
+      size INTEGER NOT NULL DEFAULT 0,
+      content_type TEXT NOT NULL DEFAULT '',
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (theme_id, path)
+    )`,
+  ],
 ];

@@ -37,7 +37,11 @@ export const DEFAULT_SETTINGS = {
   rl_coupon_lock: "15",
 };
 
-export type Settings = typeof DEFAULT_SETTINGS & { jwt_secret: string };
+export type Settings = typeof DEFAULT_SETTINGS & {
+  jwt_secret: string;
+  /** 当前启用的主题 ID，空或 0 为内置前台（由主题管理单独设置，不在系统设置里编辑） */
+  active_theme?: string;
+};
 
 export const PUBLIC_KEYS = [
   "site_name",
@@ -72,6 +76,12 @@ export async function getSettings(db: DB): Promise<Settings> {
   const value = map as Settings;
   cache.set(db, { at: Date.now(), value });
   return value;
+}
+
+/** 写入不在 EDITABLE_KEYS 中的内部设置 */
+export async function setInternalSetting(db: DB, key: string, value: string) {
+  await db.run(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [key, value]);
+  cache.delete(db);
 }
 
 export async function saveSettings(db: DB, patch: Record<string, string>) {

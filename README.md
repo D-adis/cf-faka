@@ -2,7 +2,7 @@
 
 **零成本、零运维的自动发卡系统。** 一键部署到 Cloudflare Workers（免费套餐即可运行，不需要服务器、不需要绑卡），也可以用 Docker 自托管。React + [shadcn/ui](https://ui.shadcn.com) 打造的现代界面，[Hono](https://hono.dev) 驱动的后端，一套代码两种部署。
 
-从 **独角数卡**、**异次元发卡**、**Dujiao-Next** 搬家只要填一下数据库；还能**对接上游货源自动采购**、**向下游供货**，一个人就能运营一张货源网络。
+从 **独角数卡**、**异次元发卡**、**Dujiao-Next** 搬家只要填一下数据库；还能**对接上游货源自动采购**、**向下游供货**，一个人就能运营一张货源网络。商城外观既可以拖拽装修，也可以上传**类 Shopify 的 Liquid 主题**整站换肤。
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/haradakashiwa/cf-faka)
 
@@ -18,6 +18,7 @@
 | 🤝 **向下游供货** | 给代理、分站开通 API 账号，按折扣或单品定价供货，预存余额扣款、自动发卡，支持幂等下单、IP 白名单、余额流水 |
 | 🧩 **多规格商品** | 单选规格（月卡 / 季卡 / 年卡）各自定价、各自库存；多选附加项按需加价；每个规格都可以独立用卡密、人工或上游货源发货 |
 | 🎨 **可视化商城装修** | 拖拽组件搭建首页，实时预览电脑 / 平板 / 手机效果，主题色、深色模式、自定义 HTML 与 CSS，撤销重做，发布前买家看不到 |
+| 🧱 **主题模板引擎** | 类 Shopify 的 Liquid 主题：上传 zip 即可整站换肤，sections / snippets / schema 设置 / 多语言，后台在线改代码、可视化调整主题设置、预览后再启用 |
 | 🔔 **多渠道推送** | 新订单、待发货、库存预警、上游采购失败……通过 Telegram、Bark、邮件即时通知，可按商品分别订阅 |
 | 🛡️ **安全可靠** | 原子化分配卡密不会重复发货，支付回调验签 + 金额校验 + 幂等，Cloudflare Turnstile 防刷单，API Key 仅存哈希，订单令牌保护卡密 |
 
@@ -53,6 +54,7 @@
 - **供货 API**：下游客户、余额充值与流水、可采购商品、折扣与单品价、API Key 管理、内置接入文档
 - **推送管理**：Telegram / Bark / 邮件，按事件与商品订阅，发送测试与推送记录
 - **商城装修**：横幅、公告、商品列表、图片广告、服务保障、图文、HTML（嵌入 / 沙箱）、间距等组件，拖拽排序与实时预览
+- **主题**：上传 Liquid 主题包（服务端渲染），主题库管理（预览 / 启用 / 复制 / 导出）、在线代码编辑、按 `settings_schema` 与区块 `schema` 生成的设置面板，内置示例主题
 - **后台**：仪表盘、订单（补单 / 人工发货 / 重新采购）、分类、商品与规格、卡密（按规格导入、去重、导出）、优惠券（批量生成）、支付通道、系统设置、数据迁移
 - **邮件**：SMTP 发送卡密给买家（Workers 用 `worker-mailer`，Docker 用 `nodemailer`）
 - **零配置**：数据表在第一次请求时自动建好并自动升级；首次打开 `/admin` 时创建管理员账号；密钥自动生成
@@ -280,6 +282,26 @@ HTML 组件有两种运行方式：
 
 组件自带模板：悬浮客服按钮、活动倒计时、视频嵌入、带样式的卡片。
 
+## 主题（Liquid 模板）
+
+除了内置前台的拖拽装修，还可以用 **Liquid 主题**整站换肤，目录结构与语法和 Shopify 主题基本一致：
+
+```
+layout/theme.liquid      templates/index.liquid  product.liquid  order.liquid ...
+sections/*.liquid        snippets/*.liquid        assets/*
+config/settings_schema.json                       locales/zh-CN.default.json
+```
+
+- 后台「主题」→「上传主题」上传 zip；先「预览」，满意后「启用」。随时可以切回内置主题。
+- 「自定义」根据主题的 `settings_schema.json` 和各区块的 `{% schema %}` 自动生成设置面板，支持增删排序 blocks。
+- 「编辑代码」在线修改模板与资源，保存时检查语法。
+- 主题只需要提供想定制的页面，缺少的模板（如订单页）自动使用内置前台；已启用的主题渲染出错时也会回退到内置前台。
+- 下单、支付、订单查询通过 `{% form 'checkout', product %}`、`{% form 'pay', order %}`、`{% form 'query' %}` 完成，价格计算、订单状态轮询、复制卡密等由系统自带的前台运行时处理，主题不需要写 JS。
+
+点「安装示例主题」可以得到一个完整的示例，导出 zip 后在此基础上开发。完整的对象、标签、过滤器说明见 **[主题开发文档](docs/themes.md)**。
+
+> Cloudflare 部署下，页面请求会先经过 Worker 判断是否使用主题（`wrangler.jsonc` 中 `run_worker_first` 已配置好），每次打开页面计入一次 Workers 请求；`/assets/*` 静态资源仍直接由 CDN 提供，不计请求数。主题的图片、CSS 等资源存放在 KV（Docker 版为 `data/uploads/themes/`），文本模板存放在数据库中。
+
 ## 支付配置说明
 
 | 通道 | 需要填写 | 回调 |
@@ -313,6 +335,7 @@ npm install
 npm run dev          # 同时启动 wrangler dev（:8788）和 vite（:5173），vite 会把 /api 代理到 wrangler
 # 或者用 Node 运行后端：
 npm run dev:node     # 后端运行在 :3000（需要先 npm run build，或者改 vite 的代理地址）
+                     # 开发 Liquid 主题时用这种方式（或 npm run build && npx wrangler dev），vite 开发服务器只提供内置前台
 npm run typecheck
 ```
 
@@ -328,8 +351,10 @@ src/
     entry.node.ts       Docker/Node 入口：node:sqlite + 本地文件 + nodemailer
     platform.ts         平台抽象（DB / Storage / Mail）
     schema.ts           数据库结构（启动时自动迁移）
-    routes/             shop.ts 前台 API、admin.ts 后台 API、supply-api.ts 供货 API
-    services/           订单与发货（order / fulfill）、规格与库存（catalog）、货源（upstream）、
+    routes/             shop.ts 前台 API、admin.ts 后台 API、themes.ts 主题管理 API、supply-api.ts 供货 API
+    theme/              Liquid 主题引擎：engine.ts 标签与过滤器、storefront.ts 服务端渲染的前台页面、
+                        package.ts zip 导入导出、runtime.ts 前台运行时、starter.ts 示例主题
+    services/           下单与查询（checkout）、订单与发货（order / fulfill）、规格与库存（catalog）、货源（upstream）、
                         供货（supply）、推送（notify）、邮件、设置、鉴权、人机验证
     payments/           epay.ts、alipay.ts、epusdt.ts、tron.ts（链上收款）
     upstream/           货源插件：types.ts 插件接口、index.ts 插件注册表、

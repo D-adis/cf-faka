@@ -4,6 +4,7 @@ import type { AppEnv, Platform } from "./platform";
 import { admin } from "./routes/admin";
 import { shop } from "./routes/shop";
 import { supplyApi } from "./routes/supply-api";
+import { storefront } from "./theme/storefront";
 
 export function createApp(getPlatform: (c: any) => Platform, schemaKey: (c: any) => object) {
   const app = new Hono<AppEnv>();
@@ -34,6 +35,9 @@ export function createApp(getPlatform: (c: any) => Platform, schemaKey: (c: any)
       headers: { "content-type": obj.contentType, "cache-control": "public, max-age=31536000, immutable" },
     });
   });
+
+  // 自定义主题的前台页面（未启用主题或主题缺少对应模板时，交给后面的内置前台）
+  app.route("/", storefront);
 
   return app;
 }

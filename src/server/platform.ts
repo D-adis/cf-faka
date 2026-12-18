@@ -24,6 +24,7 @@ export interface StoredObject {
 export interface Storage {
   put(key: string, data: ArrayBuffer, contentType: string): Promise<void>;
   get(key: string): Promise<StoredObject | null>;
+  delete(key: string): Promise<void>;
 }
 
 export interface SmtpConfig {
@@ -56,5 +57,7 @@ export type AppEnv = {
   Variables: {
     platform: Platform;
     adminId: number;
+    /** 主题缺少对应模板，交给内置前台处理 */
+    themeFallback?: boolean;
   };
 };

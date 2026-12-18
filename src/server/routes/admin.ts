@@ -15,6 +15,7 @@ import { CHANNEL_TYPES, NOTIFY_EVENTS, sendToChannel } from "../services/notify"
 import { describeProduct, loadOptions, stockIndex } from "../services/catalog";
 import { importItems, markupPrice, syncSource, testSource, type SourceRow } from "../services/upstream";
 import { adapterFor, cleanConfig, getPlugin, pluginList } from "../upstream";
+import { themes } from "./themes";
 
 export const admin = new Hono<AppEnv>();
 
@@ -471,6 +472,10 @@ admin.post("/upload", async (c) => {
   await c.get("platform").storage.put(key, await file.arrayBuffer(), file.type);
   return c.json({ url: `/uploads/${key}` });
 });
+
+/* ---------------- 主题 ---------------- */
+
+admin.route("/themes", themes);
 
 /* ---------------- 商品规格与货源绑定 ---------------- */
 

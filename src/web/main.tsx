@@ -23,6 +23,9 @@ const ChannelsPage = lazy(() => import("@/pages/admin/channels"));
 const SettingsPage = lazy(() => import("@/pages/admin/settings"));
 const MigratePage = lazy(() => import("@/pages/admin/migrate"));
 const DesignPage = lazy(() => import("@/pages/admin/design"));
+const ThemesPage = lazy(() => import("@/pages/admin/themes"));
+const ThemeCustomizePage = lazy(() => import("@/pages/admin/theme-customize"));
+const ThemeCodePage = lazy(() => import("@/pages/admin/theme-code"));
 const SupplyPage = lazy(() => import("@/pages/admin/supply"));
 const NotifyPage = lazy(() => import("@/pages/admin/notify"));
 const UpstreamPage = lazy(() => import("@/pages/admin/upstream"));
@@ -51,6 +54,9 @@ createRoot(document.getElementById("root")!).render(
               <Route path="coupons" element={<CouponsPage />} />
               <Route path="channels" element={<ChannelsPage />} />
               <Route path="design" element={<DesignPage />} />
+              <Route path="themes" element={<ThemesPage />} />
+              <Route path="themes/:id/customize" element={<ThemeCustomizePage />} />
+              <Route path="themes/:id/code" element={<ThemeCodePage />} />
               <Route path="supply" element={<SupplyPage />} />
               <Route path="notify" element={<NotifyPage />} />
               <Route path="upstream" element={<UpstreamPage />} />

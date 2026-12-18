@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import {
   closestCenter, DndContext, DragOverlay, KeyboardSensor, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors,
@@ -138,6 +139,12 @@ export default function DesignPage() {
   const [pages, setPages] = useState<{ value: string; label: string }[]>([{ value: "/", label: "首页" }, { value: "/query", label: "订单查询" }]);
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [saving, setSaving] = useState(false);
+  const [customTheme, setCustomTheme] = useState("");
+  useEffect(() => {
+    api<{ active: number; themes: { id: number; name: string }[] }>("/api/admin/themes")
+      .then((r) => setCustomTheme(r.themes.find((t) => t.id === r.active)?.name || ""))
+      .catch(() => {});
+  }, []);
   const [drag, setDrag] = useState<DragItem | null>(null);
   const [hint, setHint] = useState<DropHint | null>(null);
   const rects = useRef<Rect[]>([]);
@@ -374,6 +381,11 @@ export default function DesignPage() {
         <div className="bg-background flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
           <div className="flex items-center gap-2">
             <h1 className="font-semibold">商城装修</h1>
+            {customTheme && (
+              <Link to="/admin/themes" className="text-muted-foreground hover:text-foreground text-xs underline-offset-2 hover:underline">
+                前台正在使用主题「{customTheme}」，这里的装修仅对内置主题生效
+              </Link>
+            )}
             {dirty && <Badge variant="secondary">未发布</Badge>}
           </div>
           <div className="flex items-center gap-1">

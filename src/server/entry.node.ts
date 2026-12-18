@@ -1,7 +1,7 @@
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { mkdirSync, existsSync, readFileSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import nodemailer from "nodemailer";
@@ -50,7 +50,12 @@ const db: DB = {
   },
 };
 
-const MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", avif: "image/avif" };
+const MIME: Record<string, string> = {
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", avif: "image/avif", ico: "image/x-icon",
+  css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", json: "application/json",
+  txt: "text/plain; charset=utf-8", map: "application/json", woff: "font/woff", woff2: "font/woff2", ttf: "font/ttf", otf: "font/otf",
+  mp4: "video/mp4", webm: "video/webm", mp3: "audio/mpeg",
+};
 
 const platform: Platform = {
   name: "node",
@@ -67,6 +72,11 @@ const platform: Platform = {
       if (!file.startsWith(UPLOAD_DIR) || !existsSync(file)) return null;
       const ext = key.split(".").pop()?.toLowerCase() || "";
       return { body: new Uint8Array(await readFile(file)), contentType: MIME[ext] || "application/octet-stream" };
+    },
+    async delete(key) {
+      const file = path.join(UPLOAD_DIR, key);
+      if (!file.startsWith(UPLOAD_DIR + path.sep)) return;
+      await rm(file, { force: true });
     },
   },
   async sendMail(smtp, msg) {

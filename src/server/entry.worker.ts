@@ -47,6 +47,9 @@ function makePlatform(env: Env, ctx: ExecutionContext): Platform {
         if (!r.value) return null;
         return { body: r.value, contentType: r.metadata?.contentType || "application/octet-stream" };
       },
+      async delete(key) {
+        await env.KV.delete(`upload:${key}`);
+      },
     },
     async sendMail(smtp, msg) {
       await WorkerMailer.send(
@@ -71,6 +74,8 @@ const app = createApp(
   (c) => makePlatform(c.env, c.executionCtx),
   (c) => c.env.DB,
 );
+// 其余请求交给静态资源（内置 React 前台，SPA 回退由 assets.not_found_handling 处理）
+app.all("*", (c) => (c.env as Env).ASSETS.fetch(c.req.raw));
 
 export default {
   fetch: app.fetch,
